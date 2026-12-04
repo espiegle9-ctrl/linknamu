@@ -20,44 +20,48 @@ type LinkDoc = Omit<LinkItem, "id"> & {
   clicks: number;
 };
 
-// DB가 비어 있을 때 최초 1회 넣는 초기 데이터 (MONGODB_URI가 없거나 DB에 연결할 수 없으면 그대로 화면에 사용)
-// TODO: 아래는 보여 주기용 더미 값입니다. 실제 내용으로 교체하세요.
+// 프로필 정보. 이 값이 기준이며 DB의 프로필 문서도 매번 이 값으로 맞춰집니다.
+// (MONGODB_URI가 없거나 DB에 연결할 수 없으면 그대로 화면에 사용)
 const seedProfile: Profile = {
-  name: "홍길동",
-  bio: "안녕하세요! 개발과 기록을 좋아하는 크리에이터입니다.",
-  photoUrl: "/dummy-avatar.svg",
+  name: "최윤수",
+  bio: "AML 등 컴플라이언스 업무 전반 담당",
+  photoUrl: "/Profile.jpg",
 };
 
+// 링크 목록. 이 값이 기준이며 DB의 링크도 매번 이 값(제목·주소·순서)으로 맞춰집니다.
+// 클릭 수는 id별로 DB에 그대로 유지됩니다. (MONGODB_URI가 없거나 DB에 연결할 수 없으면 그대로 화면에 사용)
 const seedLinks: LinkItem[] = [
-  { id: "github", title: "Github", url: "https://github.com" },
-  { id: "linkedin", title: "LinkedIn", url: "https://www.linkedin.com" },
-  { id: "blog", title: "Blog", url: "https://example.com/blog" },
+  { id: "github", title: "Github", url: "https://github.com/espiegle9-ctrl" },
+  {
+    id: "linkedin",
+    title: "LinkedIn",
+    url: "https://www.linkedin.com/in/%EC%9C%A4%EC%88%98-%EC%B5%9C-308299273/",
+  },
+  { id: "blog", title: "Blog", url: "https://blog.naver.com/espiegle_h" },
 ];
 
-async function seedIfEmpty() {
+async function syncSeedData() {
   const db = await getDb();
   await db
     .collection<ProfileDoc>("profile")
     .updateOne(
       { _id: "main" },
-      { $setOnInsert: seedProfile },
+      { $set: seedProfile },
       { upsert: true },
     );
-  const links = db.collection<LinkDoc>("links");
-  if ((await links.estimatedDocumentCount()) === 0) {
-    await links.insertMany(
-      seedLinks.map(({ id, title, url }, order) => ({
-        _id: id,
-        title,
-        url,
-        order,
-        clicks: 0,
-      })),
-      { ordered: false },
-    ).catch(() => {
-      // 동시 요청으로 이미 시드된 경우 무시
-    });
-  }
+  await db.collection<LinkDoc>("links").bulkWrite(
+    seedLinks.map(({ id, title, url }, order) => ({
+      updateOne: {
+        filter: { _id: id },
+        update: { $set: { title, url, order }, $setOnInsert: { clicks: 0 } },
+        upsert: true,
+      },
+    })),
+    { ordered: false },
+  ).catch((error) => {
+    // 동시 요청이 같은 링크를 먼저 만든 경우(중복 키)는 무시
+    if ((error as { code?: number }).code !== 11000) throw error;
+  });
 }
 
 /** DB 작업이 실패하면(연결 불가 등) 경고만 남기고 대체값을 사용합니다. */
@@ -80,7 +84,7 @@ export async function getProfile(): Promise<Profile> {
   return withFallback(
     "프로필 조회",
     async () => {
-      await seedIfEmpty();
+      await syncSeedData();
       const db = await getDb();
       const doc = await db
         .collection<ProfileDoc>("profile")
@@ -97,7 +101,7 @@ export async function getLinks(): Promise<LinkItem[]> {
   return withFallback(
     "링크 조회",
     async () => {
-      await seedIfEmpty();
+      await syncSeedData();
       const db = await getDb();
       const docs = await db
         .collection<LinkDoc>("links")

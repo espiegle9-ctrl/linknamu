@@ -5,8 +5,12 @@ import { getLinks, getProfile } from "@/lib/data";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
-      <Suspense fallback={<p className="text-center text-sm">불러오는 중…</p>}>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-10 px-6 pt-16 pb-20 sm:gap-12 sm:px-8 sm:pt-24">
+      <Suspense
+        fallback={
+          <p className="text-center text-sm text-foreground/50">불러오는 중…</p>
+        }
+      >
         <Content />
       </Suspense>
     </main>
@@ -18,7 +22,7 @@ async function Content() {
   return (
     <>
       <ProfileHeader {...profile} />
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {links.map((link) => (
           <li key={link.id}>
             <LinkCard {...link} />

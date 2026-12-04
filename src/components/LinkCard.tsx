@@ -7,7 +7,16 @@ export default function LinkCard({ id, title }: LinkItem) {
       href={`/go/${encodeURIComponent(id)}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="block w-full rounded-2xl border border-foreground/20 px-5 py-4 text-center font-medium transition hover:-translate-y-0.5 hover:border-emerald-600 hover:shadow-md focus-visible:outline-2 focus-visible:outline-emerald-600"
+      className={[
+        "block w-full rounded-3xl px-6 py-[18px] text-center text-[15px] font-semibold tracking-tight",
+        // 글래스모피즘: 반투명 흰 면 + 배경 블러 + 밝은 테두리 + 위쪽 안쪽 하이라이트
+        "border border-white/70 bg-white/45 backdrop-blur-xl backdrop-saturate-150",
+        "shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_10px_30px_-18px_rgb(124_45_18/0.35)]",
+        // 절제된 호버: 살짝 밝아지고 아주 조금 떠오름
+        "transition duration-300 ease-out hover:-translate-y-px hover:bg-white/65 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_14px_34px_-18px_rgb(124_45_18/0.45)]",
+        "active:translate-y-0 active:bg-white/55 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+      ].join(" ")}
     >
       {title}
     </a>
