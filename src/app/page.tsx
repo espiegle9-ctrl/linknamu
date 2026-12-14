@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import LinkCard from "@/components/LinkCard";
+import LinkList from "@/components/LinkList";
 import ProfileHeader from "@/components/ProfileHeader";
 import { getLinks, getProfile } from "@/lib/data";
 
@@ -22,13 +22,7 @@ async function Content() {
   return (
     <>
       <ProfileHeader {...profile} />
-      <ul className="flex flex-col gap-4">
-        {links.map((link) => (
-          <li key={link.id}>
-            <LinkCard {...link} />
-          </li>
-        ))}
-      </ul>
+      <LinkList links={links} />
     </>
   );
 }

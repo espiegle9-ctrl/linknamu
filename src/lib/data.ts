@@ -115,6 +115,26 @@ export async function getLinks(): Promise<LinkItem[]> {
 }
 
 /**
+ * 모든 링크의 현재 클릭 수를 한 번에 가져옵니다. ({ 링크 id: 클릭 수 })
+ * DB를 쓸 수 없으면 빈 객체를 반환하고, 화면에는 0회가 그대로 표시됩니다.
+ */
+export async function getClickCounts(): Promise<Record<string, number>> {
+  if (!hasDatabase) return {};
+  return withFallback(
+    "클릭 수 조회",
+    async () => {
+      const db = await getDb();
+      const docs = await db
+        .collection<LinkDoc>("links")
+        .find({}, { projection: { clicks: 1 } })
+        .toArray();
+      return Object.fromEntries(docs.map((d) => [d._id, d.clicks ?? 0]));
+    },
+    {},
+  );
+}
+
+/**
  * 클릭 수를 1 올리고 이동할 URL을 반환합니다. 없는 링크면 null.
  * DB를 쓸 수 없으면 클릭 수는 기록되지 않지만 이동은 가능하도록 임시 데이터의 URL을 반환합니다.
  */
